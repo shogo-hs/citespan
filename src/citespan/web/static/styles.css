@@ -1,0 +1,155 @@
+/* citespan の Web UI。色は変数で持ち、prefers-color-scheme で入れ替える。
+   背景色は必ず自分で持つ（iframe が透明だと親のダークテーマが透けて黒地に黒文字になる）。*/
+
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --text: #1b1f24;
+  --muted: #5b6672;
+  --line: #d8dde3;
+  --accent: #2f6feb;
+  --mark-bg: #ffe066;
+  --mark-text: #1b1f24;
+  --warn: #b23c17;
+  --warn-bg: #fdf0ea;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171c;
+    --panel: #1c2027;
+    --text: #e6e9ee;
+    --muted: #9aa5b1;
+    --line: #2e343d;
+    --accent: #7aa2f7;
+    --mark-bg: #6a5300;
+    --mark-text: #fff6cf;
+    --warn: #ff9c72;
+    --warn-bg: #2c1d17;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 0 1rem 1.5rem;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP",
+    "Noto Sans CJK JP", "Yu Gothic UI", Meiryo, system-ui, sans-serif;
+  line-height: 1.7;
+  font-size: 15px;
+}
+
+.mono {
+  font-family: "SFMono-Regular", Menlo, Consolas, "Noto Sans Mono CJK JP", monospace;
+  font-size: 0.85em;
+}
+
+/* 上部 */
+.bar { display: flex; align-items: baseline; gap: 0.75rem; padding: 0.9rem 0 0.6rem; }
+.brand { color: var(--text); font-weight: 700; font-size: 1.15rem; text-decoration: none; }
+.sub { color: var(--muted); font-size: 0.85rem; }
+
+.askbox { display: flex; gap: 0.5rem; align-items: stretch; margin-bottom: 1rem; }
+.askbox textarea { flex: 1; resize: vertical; }
+
+textarea, input[type="text"] {
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+
+button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+button.danger { background: transparent; color: var(--warn); }
+
+.note { padding: 0.5rem 0.75rem; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
+.note.err { color: var(--warn); background: var(--warn-bg); }
+.hint, .empty { color: var(--muted); font-size: 0.9rem; }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+.card h2, .pane-title { font-size: 0.95rem; margin: 0.4rem 0; }
+.row { display: flex; gap: 0.5rem; }
+.row input { flex: 1; }
+
+/* 文書一覧 */
+table.docs { width: 100%; border-collapse: collapse; }
+table.docs th, table.docs td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--line); }
+table.docs th { color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+table.docs .num { text-align: right; }
+a { color: var(--accent); }
+
+/* 2ペイン。左が引用、右が原文 */
+.panes { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+.pane.left { max-height: calc(100vh - 9rem); overflow-y: auto; }
+.pane.right { position: sticky; top: 0.5rem; height: calc(100vh - 9rem); }
+.pane.right iframe {
+  width: 100%; height: 100%;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--panel);
+}
+@media (max-width: 800px) {
+  .panes { grid-template-columns: 1fr; }
+  .pane.left { max-height: none; }
+  .pane.right { position: static; height: 70vh; }
+}
+
+.answer { white-space: pre-wrap; margin: 0.2rem 0; }
+
+/* 引用カード */
+.claim {
+  display: block;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 0.6rem;
+  color: inherit;
+  text-decoration: none;
+}
+a.claim:hover { border-color: var(--accent); }
+.claim-text { margin: 0.2rem 0; }
+.quote {
+  margin: 0.4rem 0;
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+.meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.2rem 0 0; color: var(--muted); font-size: 0.85rem; }
+.claim.rejected { border-left-color: var(--warn); background: var(--warn-bg); }
+.claim.rejected .why { color: var(--warn); }
+
+/* 原文ビューア */
+.docpage { padding: 0.75rem 1rem 3rem; background: var(--panel); }
+.dochead {
+  display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: baseline;
+  padding-bottom: 0.5rem; margin-bottom: 0.5rem; border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.doc { white-space: pre-wrap; word-break: break-word; }
+.doc mark {
+  background: var(--mark-bg);
+  color: var(--mark-text);
+  scroll-margin-top: 3rem;
+}

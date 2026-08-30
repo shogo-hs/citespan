@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}citespan — 回答{% endblock %}
+{% block question %}{{ answer.question }}{% endblock %}
+
+{% block content %}
+<div class="panes">
+  <section class="pane left">
+    <div class="card">
+      <h2>回答</h2>
+      <p class="answer">{{ answer.answer }}</p>
+    </div>
+
+    <h2 class="pane-title">引用（{{ located|length }} 件）</h2>
+    {% if located %}
+    <p class="hint">押すと右のビューアが切り替わり、原文の該当箇所が反転表示される。</p>
+    {% for c in located %}
+    <a class="claim" target="viewer"
+       href="/doc/{{ c.span.doc_id|urlq }}?start={{ c.span.start }}&amp;end={{ c.span.end }}#hl">
+      <p class="claim-text">{{ c.text }}</p>
+      <blockquote class="quote">{{ c.quote }}</blockquote>
+      <p class="meta">
+        <span class="src">{{ c.doc_title }}</span>
+        {% if c.heading %}<span class="head">{{ c.heading }}</span>{% endif %}
+        <span class="pos mono">{{ c.span.start }}〜{{ c.span.end }} 文字目</span>
+      </p>
+    </a>
+    {% endfor %}
+    {% else %}
+    <p class="empty">文書に根拠が見つかりませんでした。</p>
+    {% endif %}
+
+    {% if rejected %}
+    <h2 class="pane-title">検証で落ちた引用（{{ rejected|length }} 件）</h2>
+    <p class="hint">原文と照合できなかったので、位置を出せない。回答の根拠としては数えない。</p>
+    {% for c in rejected %}
+    <div class="claim rejected">
+      <p class="claim-text">{{ c.text }}</p>
+      <blockquote class="quote">{{ c.quote }}</blockquote>
+      <p class="meta">
+        <span class="why">{{ reject_reasons[c.status] }}</span>
+        <span class="pos mono">{{ c.status }} / 候補 {{ c.source_id }}</span>
+      </p>
+    </div>
+    {% endfor %}
+    {% endif %}
+  </section>
+
+  <section class="pane right">
+    {% if viewer_doc_id %}
+    <iframe name="viewer" title="原文ビューア" src="/doc/{{ viewer_doc_id|urlq }}"></iframe>
+    {% else %}
+    <p class="empty">表示する原文がありません。</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

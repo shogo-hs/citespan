@@ -1,0 +1,51 @@
+[Unit]
+Description=citespan (RAG with character-span citations)
+After=network.target
+# クラッシュループが CPU を焼かないようにする。
+# **[Service] ではなく [Unit] に置く** — systemd v230 でこちらへ移った。
+# [Service] に書いても `Unknown key ... ignoring` で黙って無視される
+# （kanban.service は [Service] 側にあるので実際には効いていない）。
+StartLimitIntervalSec=60
+StartLimitBurst=5
+# Qdrant は docker compose 側（citespan-qdrant / ホスト 6343）。
+# docker.service に依存させていないのは、Qdrant が落ちていても Web UI は
+# 起動でき、繋がらないことを画面で見せたほうが切り分けやすいため。
+
+[Service]
+User=hasesho0824
+WorkingDirectory=/home/hasesho0824/workspace/app/citespan
+# 元文書の正本。ここを消すと引用の位置が指す先が失われる（CLAUDE.md 参照）
+Environment=CITESPAN_DATA_DIR=/home/hasesho0824/workspace/app/citespan/data
+# compose.yaml が出しているポート。6333 は既存の qdrant-guide が使用中
+Environment=CITESPAN_QDRANT_URL=http://localhost:6343
+Environment=CITESPAN_HOST=127.0.0.1
+Environment=CITESPAN_PORT=8129
+# OpenAI の資格情報。openai の SDK は os.environ しか見ないのでここでも読ませる。
+# 先頭の - はファイルが無くても起動するという意味（埋め込みがローカルなら生成時だけ要る）
+EnvironmentFile=-/home/hasesho0824/workspace/app/citespan/.env
+ExecStart=/home/hasesho0824/.local/bin/uv run citespan serve
+Restart=always
+RestartSec=3
+# SIGTERM を受けた uvicorn は 143 で終わる。これを失敗扱いすると、正常な
+# stop/restart のたびに systemctl status が failed に見える。
+SuccessExitStatus=143
+# 過去にこの機体（Raspberry Pi 5 / RAM 15Gi）でメモリ枯渇からグローバル OOM が
+# 発生し VSCode / SSH が巻き添えで殺された事故があるため、上限を必ず明示する。
+# 既定の埋め込み（cl-nagoya/ruri-v3-30m）はローカルで動くので torch を読み込む。
+# 30M パラメータのモデル本体は小さいが、torch のランタイムと推論時のバッファで
+# 数百 MB 使う。1.5G を超えたら締め、2G で殺す。
+# 足りずに殺されるようなら CITESPAN_EMBED_BACKEND=openai にするほうが先
+# （ローカル埋め込みを捨てれば数十 MB で収まる）。
+MemoryHigh=1500M
+MemoryMax=2G
+
+[Install]
+WantedBy=multi-user.target
+
+# 有効化手順:
+#   sudo cp citespan.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now citespan.service
+#
+# 事前に Qdrant を上げておくこと:
+#   docker compose up -d

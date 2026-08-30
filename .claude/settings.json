@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv run *)",
+      "Bash(uv sync *)",
+      "Bash(uv build)",
+      "Bash(./scripts/check.sh)",
+      "Bash(docker compose *)",
+      "Bash(curl -s http://localhost:6343/*)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Bash(rm *data/docs*)"
+    ]
+  }
+}

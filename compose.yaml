@@ -1,0 +1,25 @@
+# citespan が使う Qdrant。
+#
+# ホスト側は 6343 で出す。既定の 6333/6334 は同じ機体で常時動いている
+# qdrant-guide コンテナ（guidepost-mcp 用）が握っているので奪わない。
+# 6343 = 6333 + 10。コンテナの中は既定のまま 6333 なので、
+# 中で動く Qdrant の設定には手を入れていない。
+#
+# gRPC（6334）は出さない。qdrant-client は URL の HTTP で繋ぐ。
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: citespan-qdrant
+    restart: unless-stopped
+    ports:
+      # 127.0.0.1 に縛る。Qdrant は既定で認証が無いので、
+      # 0.0.0.0 に出すと同じ LAN の誰でも読み書きできてしまう。
+      - "127.0.0.1:6343:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+volumes:
+  # 名前付きボリューム。コンテナを作り直しても索引は残る。
+  # ただし索引を失っても `citespan ingest` で作り直せる —
+  # 失ってはいけないのは data/docs/ のほう（CLAUDE.md 参照）。
+  qdrant_storage:

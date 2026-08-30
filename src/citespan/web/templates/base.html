@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}citespan{% endblock %}</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/">citespan</a>
+  <span class="sub">回答の主張ごとに、根拠になった原文の位置を出す</span>
+</header>
+
+<form class="askbox" method="post" action="/ask">
+  <textarea name="question" rows="2" required
+            placeholder="例: 東京23区のホテルに出張で1泊します。宿泊費はいくらまで出ますか。"
+            >{% block question %}{% endblock %}</textarea>
+  <button type="submit">質問する</button>
+</form>
+
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>

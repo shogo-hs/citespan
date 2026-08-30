@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}citespan — 文書一覧{% endblock %}
+
+{% block content %}
+{% if msg %}<p class="note">{{ msg }}</p>{% endif %}
+{% if err %}<p class="note err">{{ err }}</p>{% endif %}
+
+<section class="card">
+  <h2>取り込み済みの文書（{{ documents|length }} 件）</h2>
+  {% if documents %}
+  <table class="docs">
+    <thead>
+      <tr><th>題名</th><th>文書 ID</th><th class="num">文字数</th><th class="num">チャンク数</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for d in documents %}
+      <tr>
+        <td><a href="/doc/{{ d.doc_id|urlq }}">{{ d.title }}</a></td>
+        <td class="mono">{{ d.doc_id }}</td>
+        <td class="num">{{ d.n_chars }}</td>
+        <td class="num">{{ d.n_chunks }}</td>
+        <td>
+          <form method="post" action="/documents/{{ d.doc_id|urlq }}/delete">
+            <button type="submit" class="danger">削除</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">まだ何も取り込まれていません。</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>取り込み</h2>
+  <form class="row" method="post" action="/ingest">
+    <input type="text" name="path" required
+           placeholder="サーバー上のパス（例: examples/kitei）">
+    <button type="submit">取り込む</button>
+  </form>
+  <p class="hint">.md / .markdown / .txt を取り込む。ディレクトリを指すと再帰的に探す。</p>
+</section>
+{% endblock %}

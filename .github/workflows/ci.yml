@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python-version }}
+      # optional extra の local（sentence-transformers → torch）は入れない。
+      # 毎ジョブ数百 MB を落とすことになる割に、埋め込みは Protocol 越しに
+      # fake を差せる（src/citespan/ports.py）ので CI では要らない。
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy src
+      # integration（実際の Qdrant に繋ぐもの）は下の別ジョブに回す。
+      # ここはコンテナも API キーも無しで回る範囲だけを見る。
+      - run: uv run pytest -q -m "not integration"
+
+  integration:
+    name: integration (Qdrant)
+    runs-on: ubuntu-latest
+    # 実 API（OpenAI）は呼ばない。キーを置かないので、ここで回るのは
+    # 「Qdrant に入れて引き直したとき start/end が保たれるか」の類だけ。
+    # Python は 1 版でよい（見ているのは外部サービスとの繋ぎであって言語差ではない）。
+    services:
+      qdrant:
+        image: qdrant/qdrant:latest
+        ports:
+          - 6333:6333
+        # qdrant のイメージには curl も wget も入っていないので、bash の
+        # /dev/tcp でポートが開いたかだけを見る。health check を省くと
+        # 起動途中の Qdrant に繋ぎにいって初回だけ落ちる。
+        options: >-
+          --health-cmd "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333'"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+      - run: uv sync --locked
+      # ローカルの compose は 6343（6333 は別用途で埋まっている）だが、
+      # ランナー上は衝突しないので service の既定どおり 6333 を使う。
+      - run: uv run pytest -q -m integration
+        env:
+          CITESPAN_QDRANT_URL: http://localhost:6333

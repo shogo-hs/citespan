@@ -1,0 +1,102 @@
+[project]
+name = "citespan"
+version = "0.1.0"
+description = "回答の主張ごとに、根拠になった元文書の文字位置を添えて返す RAG。Qdrant の payload に元文書内の位置を持たせる"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+keywords = ["rag", "citation", "qdrant", "llm", "grounding", "japanese"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Text Processing :: Indexing",
+    "Typing :: Typed",
+]
+dependencies = [
+    "pydantic>=2.7",
+    "pydantic-settings>=2.4",
+    "qdrant-client>=1.12",
+    "openai>=1.60",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "jinja2>=3.1",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+# 既定の埋め込み（ローカルの ruri）に要る。torch を引くので必須依存にはしない。
+# これを入れなくても CITESPAN_EMBED_BACKEND=openai で全機能が動く。
+local = ["sentence-transformers>=3.0", "numpy>=1.26"]
+
+[project.scripts]
+citespan = "citespan.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/shogo-hs/citespan"
+Repository = "https://github.com/shogo-hs/citespan"
+Issues = "https://github.com/shogo-hs/citespan/issues"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "httpx>=0.27",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/citespan"]
+# 型情報を配る印。これが無いと利用側の mypy が citespan を無視する
+artifacts = ["src/citespan/py.typed"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF", "D"]
+# 日本語 docstring のため句読点・全角記号まわりの規則を落とす
+ignore = ["D400", "D403", "D415", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# 日本語のテスト名（def test_引用が原文の位置に戻る)を許す。読み手はここで何を確かめたか分かる
+"tests/**" = ["D", "N802", "B905", "RUF007"]
+"scripts/**" = ["D"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+# Field(validation_alias=...) のフィールドを必須引数と誤解させないため
+plugins = ["pydantic.mypy"]
+# numpy の stub を skip させるために要る（既定では .pyi に follow_imports が効かない）
+follow_imports_for_stubs = true
+files = ["src"]
+
+[[tool.mypy.overrides]]
+# sentence-transformers は型情報を配っていない。optional extra なので CI では未導入。
+module = ["sentence_transformers.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# numpy 2.5 の stub は 3.12 の `type` 文を使っていて python_version="3.11" では読めない。
+# citespan は numpy を直接使わない（qdrant-client の依存として入るだけ）ので追いかけない。
+module = ["numpy", "numpy.*"]
+follow_imports = "skip"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = [
+    "integration: 実際の Qdrant に繋ぐテスト。既定から外す（-m integration で明示的に回す）",
+]

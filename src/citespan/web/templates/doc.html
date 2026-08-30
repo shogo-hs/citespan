@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ doc.title }} — citespan</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="docpage">
+<header class="dochead">
+  <a href="/" target="_top">citespan</a>
+  <strong>{{ doc.title }}</strong>
+  <span class="mono">{{ doc.text|length }} 文字{% if marked %} / {{ start }}〜{{ end }} を反転{% endif %}</span>
+</header>
+
+{#- 原文は3つに割って渡ってくる。自動エスケープが3片それぞれに掛かるので、
+    原文の中の <script> は文字として出る。|safe は使わない。 -#}
+<div class="doc">{{ before }}{% if marked %}<mark id="hl">{{ marked }}</mark>{% endif %}{{ after }}</div>
+</body>
+</html>

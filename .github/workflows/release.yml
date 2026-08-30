@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+# GitHub Release を作るのに要る。PyPI に出さないので id-token は要らない。
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: build and attach to GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      # 版が食い違ったまま配らないための門番。タグだけ打って pyproject.toml を
+      # 上げ忘れると、中身が前の版の wheel が新しいタグの名前で配られる。
+      - name: タグと pyproject.toml の版が一致しているか
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          VERSION=$(grep -m1 '^version = ' pyproject.toml | cut -d'"' -f2)
+          if [ "$TAG" != "$VERSION" ]; then
+            echo "::error::タグ v$TAG と pyproject.toml の version $VERSION が食い違っている" >&2
+            exit 1
+          fi
+          echo "どちらも $VERSION"
+
+      - run: uv build
+
+      # PyPI には公開しない。配布先をまだ決めていないので、いまは GitHub Release に
+      # sdist / wheel を置くだけにする（Release の URL を指せば pip で入る）。
+      # PyPI に出すと決めたら promptstrata と同じく
+      # pypa/gh-action-pypi-publish@release/v1 を足す（environment と id-token: write も要る）。
+      - name: GitHub Release に成果物を添付
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes
