@@ -4,6 +4,8 @@
 テストや別の使い方をするときは `CiteSpan` に自前の実装を渡せばよい。
 """
 
+from dotenv import load_dotenv
+
 from citespan.adapters import build_embedder
 from citespan.adapters.openai_gen import OpenAIAnswerGenerator
 from citespan.adapters.qdrant import QdrantVectorStore
@@ -21,6 +23,10 @@ def build_pipeline(settings: Settings | None = None) -> CiteSpan:
     Returns:
         すぐ使える `CiteSpan`。埋め込みモデルの読み込みは最初に必要になるまで遅延する。
     """
+    # .env を環境変数に流し込む。Settings も .env を読むが、それは Settings の
+    # フィールドだけで os.environ には入らない。OpenAI の SDK は資格情報を
+    # os.environ から直接読むので、ここで入れておかないと .env に書いても届かない。
+    load_dotenv()
     settings = settings or Settings()
     return CiteSpan(
         embedder=build_embedder(settings),
